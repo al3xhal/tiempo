@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1F5C43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<title>Precio en Tiempo</title>
+<style>
+:root {
+  --bg:        #F1ECE0;
+  --bg-grain:  #EBE5D6;
+  --surface:   #FBF8F1;
+  --surface-2: #F4EFE3;
+  --ink:       #1D1B16;
+  --ink-soft:  #6E6A5E;
+  --ink-faint: #9C9788;
+  --line:      #E0D8C6;
+  --line-soft: #EAE3D4;
+  --green:     #1F5C43;
+  --green-mid: #2a7a59;
+  --green-soft:#E3EDE5;
+  --amber:     #B5791A;
+  --amber-soft:#F3E7CC;
+  --red:       #A63A2C;
+  --red-soft:  #F2DED9;
+  --shadow:    0 1px 2px rgba(40,34,20,.04), 0 8px 28px -10px rgba(40,34,20,.18);
+  --serif:     "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:      -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  --safe-top:  env(safe-area-inset-top, 0px);
+  --safe-bot:  env(safe-area-inset-bottom, 0px);
+}
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--bg);
+  background-image: radial-gradient(var(--bg-grain) 0.5px, transparent 0.5px);
+  background-size: 7px 7px;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+input  { font-family: inherit; color: var(--ink); }
+
+/* ── LAYOUT ── */
+#app {
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--safe-top) + 22px) 18px calc(var(--safe-bot) + 24px);
+  gap: 14px;
+}
+
+/* ── HEADER ── */
+.hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.hd-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.hd-icon {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: var(--green);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px -3px rgba(31,92,67,.5);
+}
+.hd h1 {
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1;
+}
+.hd h1 em { font-style: normal; color: var(--green); }
+.rate-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 6px 8px 6px 12px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: background .12s;
+}
+.rate-badge:active { background: var(--green-soft); }
+.rate-badge .rv {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--green);
+}
+.rate-badge .rl {
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+.rate-badge .cog {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+/* ── AMOUNT INPUT ── */
+.amount-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px 20px 20px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+.amount-card::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(31,92,67,.04) 0%, transparent 50%);
+  pointer-events: none;
+}
+.amount-eyebrow {
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 12px;
+}
+.amount-row {
+  display: flex;
+  align-items: center;
+}
+.amount-cur {
+  font-family: var(--serif);
+  font-size: 28px;
+  color: var(--ink-faint);
+  margin-right: 4px;
+  flex-shrink: 0;
+  padding-top: 6px;
+  line-height: 1;
+}
+.amount-inp {
+  font-family: var(--serif);
+  font-size: 54px;
+  font-weight: 700;
+  border: none;
+  outline: none;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  line-height: 1;
+  color: var(--ink);
+}
+.amount-inp::placeholder { color: var(--line); }
+/* hide browser arrows */
+.amount-inp::-webkit-outer-spin-button,
+.amount-inp::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.amount-inp[type=number] { -moz-appearance: textfield; }
+.clear-btn {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink-faint);
+  font-size: 15px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 6px;
+  transition: background .12s;
+}
+.clear-btn.visible { display: flex; }
+.clear-btn:active { background: var(--red-soft); color: var(--red); }
+
+/* ── RESULT CARD ── */
+.result-card {
+  border-radius: 20px;
+  padding: 22px 20px 18px;
+  position: relative;
+  overflow: hidden;
+  transition: background .35s, box-shadow .35s;
+}
+.result-card.state-empty {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.result-card.state-filled {
+  background: var(--green);
+  border: none;
+  box-shadow: 0 8px 28px -6px rgba(31,92,67,.5), 0 2px 8px rgba(31,92,67,.18);
+}
+.result-card.state-nocfg {
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-soft);
+  box-shadow: var(--shadow);
+}
+.result-card::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.09) 0%, transparent 55%);
+  pointer-events: none;
+}
+.rc-eyebrow {
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  transition: color .3s;
+}
+.state-empty   .rc-eyebrow { color: var(--ink-faint); }
+.state-filled  .rc-eyebrow { color: rgba(255,255,255,.55); }
+.state-nocfg   .rc-eyebrow { color: var(--amber); }
+.rc-primary {
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -.5px;
+  transition: color .3s, font-size .2s;
+}
+.state-empty   .rc-primary { font-size: 30px; color: var(--ink-faint); }
+.state-filled  .rc-primary { font-size: 46px; color: #fff; }
+.state-nocfg   .rc-primary { font-size: 22px; color: var(--amber); }
+.rc-secondary {
+  font-size: 13px;
+  margin-top: 8px;
+  line-height: 1.5;
+  transition: color .3s;
+}
+.state-empty   .rc-secondary { color: var(--ink-faint); }
+.state-filled  .rc-secondary { color: rgba(255,255,255,.6); }
+.state-nocfg   .rc-secondary { color: var(--amber); }
+
+/* bar inside result card */
+.rc-bar-block { margin-top: 16px; }
+.rc-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  margin-bottom: 6px;
+  transition: color .3s;
+}
+.state-empty  .rc-bar-meta { color: var(--ink-faint); }
+.state-filled .rc-bar-meta { color: rgba(255,255,255,.5); }
+.state-nocfg  .rc-bar-meta { display: none; }
+.rc-bar-track {
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  transition: background .3s;
+}
+.state-empty  .rc-bar-track { background: var(--surface-2); }
+.state-filled .rc-bar-track { background: rgba(255,255,255,.15); }
+.rc-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width .5s cubic-bezier(.4,0,.2,1), background .3s;
+}
+.state-empty  .rc-bar-fill { background: var(--line); }
+.state-filled .rc-bar-fill { background: rgba(255,255,255,.7); }
+
+/* ── EQUIVALENCIAS ── */
+.equiv-row {
+  display: flex;
+  gap: 10px;
+}
+.equiv-cell {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 11px 13px;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .3s, transform .3s;
+}
+.equiv-cell.show { opacity: 1; transform: none; }
+.equiv-cell .ec-lbl {
+  font-size: 9.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 4px;
+}
+.equiv-cell .ec-val {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.1;
+}
+.equiv-cell .ec-unit {
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+/* ── PRESETS ── */
+.presets-title {
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 0;
+  padding-left: 2px;
+}
+.presets-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.preset {
+  padding: 10px 8px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-align: center;
+  box-shadow: var(--shadow);
+  transition: all .13s;
+}
+.preset:active { transform: scale(.94); }
+.preset.on {
+  background: var(--green-soft);
+  color: var(--green);
+  border-color: var(--green);
+}
+
+/* ── FOOTER ── */
+.footer {
+  text-align: center;
+  font-size: 11px;
+  color: var(--ink-faint);
+  line-height: 1.6;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* ── SCRIM + SHEET ── */
+.scrim {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(29,27,22,.42);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 0; pointer-events: none;
+  transition: opacity .25s;
+}
+.scrim.open { opacity: 1; pointer-events: auto; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 51;
+  max-width: 430px; margin: 0 auto;
+  background: var(--surface);
+  border-radius: 24px 24px 0 0;
+  padding: 8px 20px calc(var(--safe-bot) + 26px);
+  transform: translateY(110%);
+  transition: transform .32s cubic-bezier(.32,.72,0,1);
+  box-shadow: 0 -10px 40px -8px rgba(40,34,20,.28);
+}
+.sheet.open { transform: translateY(0); }
+.grab {
+  width: 36px; height: 4px; border-radius: 2px;
+  background: var(--line); margin: 8px auto 18px;
+}
+.sheet-title { font-family: var(--serif); font-size: 19px; font-weight: 600; margin: 0 0 3px; }
+.sheet-sub { font-size: 12.5px; color: var(--ink-faint); margin: 0 0 22px; line-height: 1.45; }
+
+.cfg-field { margin-bottom: 16px; }
+.cfg-field label {
+  display: block;
+  font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-faint); margin-bottom: 7px; padding-left: 2px;
+}
+.cfg-field input {
+  width: 100%; padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface-2);
+  font-size: 22px;
+  font-family: var(--serif);
+  font-weight: 600;
+  outline: none;
+  transition: border-color .15s, background .15s;
+  -moz-appearance: textfield;
+}
+.cfg-field input::-webkit-outer-spin-button,
+.cfg-field input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.cfg-field input:focus { border-color: var(--green); background: var(--surface); }
+.cfg-field .hint {
+  font-size: 11.5px; color: var(--ink-faint);
+  margin-top: 5px; padding-left: 2px; line-height: 1.45;
+}
+.derived-rate {
+  background: var(--green-soft);
+  border-radius: 11px;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  color: var(--green);
+  font-weight: 600;
+  margin-bottom: 18px;
+  text-align: center;
+  display: none;
+}
+.derived-rate.show { display: block; }
+.btn-save {
+  width: 100%; padding: 15px;
+  border-radius: 14px;
+  background: var(--green);
+  color: #fff;
+  font-size: 16px; font-weight: 700;
+  letter-spacing: .01em;
+  box-shadow: 0 4px 18px -4px rgba(31,92,67,.55);
+  transition: transform .12s;
+}
+.btn-save:active { transform: scale(.97); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; left: 50%; bottom: 36px; z-index: 60;
+  transform: translateX(-50%) translateY(14px);
+  background: var(--ink); color: var(--surface);
+  padding: 11px 20px; border-radius: 24px;
+  font-size: 13.5px; font-weight: 500;
+  opacity: 0; pointer-events: none;
+  transition: all .28s; white-space: nowrap;
+  box-shadow: 0 8px 28px -6px rgba(0,0,0,.4);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="hd">
+    <div class="hd-title">
+      <div class="hd-icon">⏱</div>
+      <h1>Precio en <em>Tiempo</em></h1>
+    </div>
+    <div class="rate-badge" id="rateBadge">
+      <span class="rv" id="rateVal">—</span>
+      <span class="rl">/h</span>
+      <span class="cog">⚙</span>
+    </div>
+  </div>
+
+  <!-- AMOUNT INPUT -->
+  <div class="amount-card">
+    <div class="amount-eyebrow">¿Cuánto cuesta?</div>
+    <div class="amount-row">
+      <span class="amount-cur">€</span>
+      <input type="number" id="amountInp" class="amount-inp"
+             inputmode="decimal" placeholder="0" min="0" step="0.01" autocomplete="off">
+      <button class="clear-btn" id="clearBtn" aria-label="Borrar">✕</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-card state-empty" id="resultCard">
+    <div class="rc-eyebrow">Equivale a trabajar</div>
+    <div class="rc-primary" id="rcPrimary">— — —</div>
+    <div class="rc-secondary" id="rcSecondary">Introduce una cantidad para ver el resultado</div>
+    <div class="rc-bar-block">
+      <div class="rc-bar-meta">
+        <span id="barLabel">Del día laboral</span>
+        <span id="barPct">0%</span>
+      </div>
+      <div class="rc-bar-track">
+        <div class="rc-bar-fill" id="barFill" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EQUIVALENCIAS SECUNDARIAS -->
+  <div class="equiv-row" id="equivRow">
+    <div class="equiv-cell" id="eq0">
+      <div class="ec-lbl">Minutos</div>
+      <div class="ec-val" id="eqMin">—</div>
+      <div class="ec-unit">min de trabajo</div>
+    </div>
+    <div class="equiv-cell" id="eq1">
+      <div class="ec-lbl">Horas</div>
+      <div class="ec-val" id="eqHrs">—</div>
+      <div class="ec-unit">horas de trabajo</div>
+    </div>
+    <div class="equiv-cell" id="eq2">
+      <div class="ec-lbl">Días lab.</div>
+      <div class="ec-val" id="eqDays">—</div>
+      <div class="ec-unit">días laborables</div>
+    </div>
+  </div>
+
+  <!-- PRESETS -->
+  <div class="presets-title">Cantidades rápidas</div>
+  <div class="presets-grid" id="presetsGrid"></div>
+
+  <p class="footer">Solo en tu dispositivo · Sin conexión · Sin cuentas</p>
+</div>
+
+<!-- CONFIG SHEET -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="cfgSheet">
+  <div class="grab"></div>
+  <p class="sheet-title">Tu salario</p>
+  <p class="sheet-sub">Configura cuánto cobras y cuántas horas trabajas al mes para calcular tu tarifa horaria real.</p>
+
+  <div class="cfg-field">
+    <label>Salario neto mensual</label>
+    <input type="number" id="cfgSalary" inputmode="decimal" placeholder="2.000" min="0" step="100">
+    <div class="hint">Lo que recibes cada mes después de impuestos y retenciones</div>
+  </div>
+
+  <div class="cfg-field">
+    <label>Horas de trabajo al mes</label>
+    <input type="number" id="cfgHours" inputmode="decimal" placeholder="160" min="1" step="0.5">
+    <div class="hint">40 h/sem → 160 h/mes · 37,5 h/sem → 150 h/mes · 35 h/sem → 140 h/mes</div>
+  </div>
+
+  <div class="derived-rate" id="derivedRate">Tu hora vale <span id="derivedVal">—</span></div>
+
+  <button class="btn-save" id="cfgSave">Guardar</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+(function () {
+  /* ── constants ── */
+  const STORE    = 'precioTiempo_v1';
+  const PRESETS  = [5, 10, 20, 50, 100, 500];
+  const WD_HOURS = 8;   // horas por día laboral estándar
+  const EUR = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
+  const NUM = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+
+  /* ── state ── */
+  let cfg = loadCfg();
+  let amount = 0;
+  let activePreset = null;
+
+  /* ── persistence ── */
+  function loadCfg() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE));
+      if (d && d.salary > 0 && d.hours > 0) return d;
+    } catch (e) {}
+    return { salary: 0, hours: 160 };
+  }
+  function saveCfg() { localStorage.setItem(STORE, JSON.stringify(cfg)); }
+
+  /* ── DOM helpers ── */
+  const $ = id => document.getElementById(id);
+
+  /* ── rate ── */
+  function hourlyRate() { return cfg.salary > 0 ? cfg.salary / cfg.hours : 0; }
+
+  /* ── time calculation ── */
+  function calcTime(eur) {
+    const rate = hourlyRate();
+    if (!rate || !eur || eur <= 0) return null;
+    const hours   = eur / rate;
+    const minutes = hours * 60;
+    const days    = hours / WD_HOURS;
+    const weeks   = days / 5;
+    const months  = hours / cfg.hours;
+
+    /* primary label */
+    let primary;
+    if (minutes < 1) {
+      primary = 'menos de 1 minuto';
+    } else if (minutes < 90) {
+      primary = Math.round(minutes) + ' minutos';
+    } else if (hours < WD_HOURS) {
+      const h = Math.floor(hours);
+      const m = Math.round((hours - h) * 60);
+      primary = h + 'h' + (m > 0 ? ' ' + m + 'min' : '');
+    } else if (days < 5) {
+      const d = Math.floor(days);
+      const rh = Math.round((days - d) * WD_HOURS);
+      primary = d + (d === 1 ? ' día' : ' días') + (rh > 0 ? ' ' + rh + 'h' : '');
+    } else if (weeks < 4.5) {
+      const w = Math.floor(weeks);
+      const rd = Math.round((weeks - w) * 5);
+      primary = w + (w === 1 ? ' semana' : ' semanas') + (rd > 0 ? ' ' + rd + (rd === 1 ? ' día' : ' días') : '');
+    } else if (months < 12) {
+      primary = NUM.format(months).replace(',', ',') + ' meses de trabajo';
+    } else {
+      const y = months / 12;
+      const yr = Math.floor(y);
+      const mo = Math.round((y - yr) * 12);
+      primary = yr + (yr === 1 ? ' año' : ' años') + (mo > 0 ? ' ' + mo + (mo === 1 ? ' mes' : ' meses') : '');
+    }
+
+    /* bar context */
+    let barLabel, barPct, barWidth;
+    if (hours < WD_HOURS) {
+      barLabel = 'Del día laboral';
+      barWidth = Math.min(hours / WD_HOURS * 100, 100);
+    } else if (days < 5) {
+      barLabel = 'De la semana laboral';
+      barWidth = Math.min(days / 5 * 100, 100);
+    } else if (months < 1) {
+      barLabel = 'Del mes laboral';
+      barWidth = Math.min(months * 100, 100);
+    } else {
+      barLabel = 'Más de un mes de trabajo';
+      barWidth = 100;
+    }
+    barPct = barWidth >= 100 ? '100%+' : Math.round(barWidth) + '%';
+
+    /* secondary breakdown for equiv cells */
+    return {
+      primary,
+      barLabel, barPct, barWidth,
+      minutes: Math.round(minutes),
+      hours:   hours,
+      days:    days
+    };
+  }
+
+  /* ── render ── */
+  function renderRate() {
+    const rate = hourlyRate();
+    $('rateVal').textContent = rate > 0 ? EUR.format(rate) : 'Configurar';
+  }
+
+  function renderResult() {
+    const card   = $('resultCard');
+    const t      = calcTime(amount);
+    const hasCfg = cfg.salary > 0;
+
+    if (!hasCfg) {
+      card.className = 'result-card state-nocfg';
+      $('rcPrimary').textContent   = 'Configura tu salario';
+      $('rcSecondary').textContent = 'Toca ⚙ arriba para introducir tu salario y horas mensuales';
+      hideEquiv();
+      return;
+    }
+
+    if (!t) {
+      card.className = 'result-card state-empty';
+      $('rcPrimary').textContent   = '— — —';
+      $('rcSecondary').textContent = 'Introduce una cantidad para ver cuánto tiempo cuesta';
+      $('barLabel').textContent = 'Del día laboral';
+      $('barPct').textContent   = '0%';
+      $('barFill').style.width  = '0%';
+      hideEquiv();
+      return;
+    }
+
+    card.className = 'result-card state-filled';
+    $('rcPrimary').textContent   = t.primary;
+    $('rcSecondary').textContent = buildSecondary(t);
+    $('barLabel').textContent    = t.barLabel;
+    $('barPct').textContent      = t.barPct;
+    $('barFill').style.width     = t.barWidth + '%';
+    showEquiv(t);
+  }
+
+  function buildSecondary(t) {
+    const parts = [];
+    if (t.minutes >= 90)   parts.push(t.minutes.toLocaleString('es-ES') + ' min');
+    if (t.hours >= 1)      parts.push(NUM.format(t.hours) + ' h');
+    if (t.days  >= 0.1)    parts.push(NUM.format(t.days) + ' días lab.');
+    return parts.join(' · ');
+  }
+
+  function showEquiv(t) {
+    $('eqMin').textContent  = t.minutes >= 10000
+      ? (t.minutes / 60).toFixed(0) + 'k min'
+      : t.minutes.toLocaleString('es-ES');
+    $('eqHrs').textContent  = NUM.format(t.hours);
+    $('eqDays').textContent = NUM.format(t.days);
+    [$('eq0'), $('eq1'), $('eq2')].forEach((el, i) => {
+      el.classList.add('show');
+      el.style.transitionDelay = (i * 50) + 'ms';
+    });
+  }
+
+  function hideEquiv() {
+    [$('eq0'), $('eq1'), $('eq2')].forEach(el => {
+      el.classList.remove('show');
+      el.style.transitionDelay = '0ms';
+    });
+  }
+
+  /* ── presets ── */
+  function renderPresets() {
+    $('presetsGrid').innerHTML = PRESETS.map(v =>
+      `<button class="preset${activePreset === v ? ' on' : ''}" data-v="${v}">${v} €</button>`
+    ).join('');
+    $('presetsGrid').querySelectorAll('.preset').forEach(b => {
+      b.onclick = () => {
+        const v = +b.dataset.v;
+        if (activePreset === v) {
+          activePreset = null; amount = 0; $('amountInp').value = '';
+        } else {
+          activePreset = v; amount = v; $('amountInp').value = v;
+        }
+        $('clearBtn').classList.toggle('visible', !!activePreset);
+        renderPresets();
+        renderResult();
+      };
+    });
+  }
+
+  /* ── amount input ── */
+  $('amountInp').oninput = () => {
+    amount = parseFloat($('amountInp').value) || 0;
+    activePreset = PRESETS.includes(amount) ? amount : null;
+    $('clearBtn').classList.toggle('visible', amount > 0);
+    renderPresets();
+    renderResult();
+  };
+
+  $('clearBtn').onclick = () => {
+    amount = 0; activePreset = null;
+    $('amountInp').value = '';
+    $('clearBtn').classList.remove('visible');
+    renderPresets();
+    renderResult();
+    $('amountInp').focus();
+  };
+
+  /* ── config sheet ── */
+  function openCfg() {
+    $('cfgSalary').value = cfg.salary || '';
+    $('cfgHours').value  = cfg.hours  || 160;
+    updateDerived();
+    $('scrim').classList.add('open');
+    $('cfgSheet').classList.add('open');
+    setTimeout(() => $('cfgSalary').focus(), 330);
+  }
+  function closeCfg() {
+    $('scrim').classList.remove('open');
+    $('cfgSheet').classList.remove('open');
+  }
+  function updateDerived() {
+    const s = parseFloat($('cfgSalary').value);
+    const h = parseFloat($('cfgHours').value);
+    if (s > 0 && h > 0) {
+      $('derivedVal').textContent = EUR.format(s / h);
+      $('derivedRate').classList.add('show');
+    } else {
+      $('derivedRate').classList.remove('show');
+    }
+  }
+
+  $('rateBadge').onclick = openCfg;
+  $('scrim').onclick     = closeCfg;
+  $('cfgSalary').oninput = updateDerived;
+  $('cfgHours').oninput  = updateDerived;
+
+  $('cfgSave').onclick = () => {
+    const s = parseFloat($('cfgSalary').value);
+    const h = parseFloat($('cfgHours').value);
+    if (!s || s <= 0)  { toast('Introduce un salario válido'); return; }
+    if (!h || h <= 0)  { toast('Introduce las horas mensuales'); return; }
+    cfg.salary = s; cfg.hours = h;
+    saveCfg(); closeCfg();
+    renderRate(); renderResult();
+    toast('Guardado · Tu hora vale ' + EUR.format(s / h));
+  };
+
+  /* ── toast ── */
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._t);
+    t._t = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  /* ── init ── */
+  renderRate();
+  renderPresets();
+  renderResult();
+  if (!cfg.salary) setTimeout(openCfg, 600);
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
